@@ -126,8 +126,8 @@ current year. If the user asks for another license, use it instead.
    - **No `gh` but a PAT** (github.com/settings/tokens, `repo` scope)
      provided by the user → create via REST:
      `POST https://api.github.com/user/repos` with
-     `{"name":"...","private":false}` and header
-     `Authorization: Bearer <PAT>`; store the token via
+     `{"name":"...","private":<true or false as confirmed in item 1>}`
+     and header `Authorization: Bearer <PAT>`; store the token via
      `git credential approve`; `git remote add origin <clean url>`;
      `git push -u origin main`. Never leave the token in the remote URL.
    - **Last resort (no gh/PAT)** → user creates an empty repo at
@@ -262,8 +262,9 @@ Se o usuário pedir outra licença, use a pedida.
    - **Sem `gh` mas com PAT** (github.com/settings/tokens, scope `repo`)
      que o usuário fornecer → criar via REST:
      `POST https://api.github.com/user/repos` com
-     `{"name":"...","private":false}` no header
-     `Authorization: Bearer <PAT>`; salvar o token via
+     `{"name":"...","private":<true ou false conforme confirmado no
+     item 1>}` no header `Authorization: Bearer <PAT>`; salvar o token
+     via
      `git credential approve`; `git remote add origin <url limpa>`;
      `git push -u origin main`. Nunca deixar o token na URL do remote.
    - **Último recurso (sem gh/PAT)** → usuário cria o repo vazio em
