@@ -92,18 +92,29 @@ ajuda a manter o desenvolvimento e novos bots chegando.
 Se não houver `LICENSE`, crie MIT com copyright "Willian Dev" e ano atual.
 Se o usuário pedir outra licença, use a pedida.
 
-## Etapa 6 — Publicação
+## Etapa 6 — Publicação (100% automática com gh)
 
 1. Confirme com o usuário: **nome do repo**, **público ou privado**,
    e **descrição curta do GitHub** (sugira uma baseada na Etapa 1).
 2. `git init` (se necessário), `git add -A`, `git commit`.
-3. Publicar nesta ordem de preferência:
-   - `gh` CLI autenticado → `gh repo create <nome> --public/--private
-     --source . --remote origin --push`
-   - Sem `gh` → pedir ao usuário para criar o repo vazio em github.com
-     (sem README/license/gitignore) e passar a URL; depois
-     `git remote add origin <url>` + `git push -u origin main`
-     (ou `master` conforme a branch).
+3. Verifique `gh auth status`:
+   - **Autenticado** → `gh repo create <nome> --public/--private
+     --source . --remote origin --push` — é só isso, automático.
+   - **`gh` não instalado** → `winget install --id GitHub.cli`, depois
+     `gh auth login` (usuário confirma no browser UMA vez — a credencial
+     fica salva e os próximos projetos são 100% automáticos).
+   - **`gh` instalado, sem login** → `gh auth login` — peça ao usuário
+     para completar o login no browser.
+   - **Sem `gh` mas com PAT** (github.com/settings/tokens, scope `repo`)
+     que o usuário fornecer → criar via REST:
+     `POST https://api.github.com/user/repos` com
+     `{"name":"...","private":false}` no header
+     `Authorization: Bearer <PAT>`; salvar o token via
+     `git credential approve`; `git remote add origin <url limpa>`;
+     `git push -u origin main`. Nunca deixar o token na URL do remote.
+   - **Último recurso (sem gh/PAT)** → usuário cria o repo vazio em
+     github.com/new e passa a URL; então `git remote add origin <url>`
+     + `git push -u origin main`.
 4. Ao final, mostre: URL do repo, arquivos incluídos, e confirme que
    nenhum segredo foi commitado (`git ls-files | grep env` não deve
    listar `.env`).
