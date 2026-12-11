@@ -1,0 +1,40 @@
+# env / segredos
+.env
+*.env
+!.env.example
+
+# dados locais
+data/
+*.db
+*.db-journal
+*.sqlite3
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# modelos ML
+ml_artifacts/
+
+# logs
+logs/
+*.log
+
+# chaves / certificados
+*.pem
+*.key
+
+# SO / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

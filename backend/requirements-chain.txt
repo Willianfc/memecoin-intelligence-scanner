@@ -1,0 +1,4 @@
+# MIS backend — conectores blockchain diretos (instalar quando a Fase 4 for ativada)
+web3==7.6.0
+solana==0.36.4
+solders==0.23.0
