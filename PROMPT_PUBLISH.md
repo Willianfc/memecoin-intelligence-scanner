@@ -20,7 +20,16 @@ user's GitHub, with a quality README, donations footer and no leaked secrets.
    (`requirements.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`…)
    and the main entry point.
 2. Explore the folder structure to understand the real architecture.
-3. Produce a short, honest description (what it does, how to run, stack).
+3. **Multi-project folder**: if the root contains several INDEPENDENT
+   project subfolders (each with its own entry point/deps, e.g. a
+   `Bots/` folder with many bots), DO NOT publish the parent as one
+   repo unless the user asks for a monorepo. Instead, ask the user to
+   confirm publishing each subfolder as its own repo, then repeat
+   Steps 2-6 per project, one at a time — separate names
+   (kebab-case), sanitization, README and push for each. Also flag
+   apparent duplicates (e.g. `spreead` vs `spreead1`, `bot` vs `bot1`)
+   and ask which version to publish.
+4. Produce a short, honest description (what it does, how to run, stack).
    Do not exaggerate unimplemented features.
 
 ### Step 2 — Secret sanitization (MANDATORY)
@@ -166,7 +175,16 @@ current year. If the user asks for another license, use it instead.
 ## 🇧🇷 PORTUGUÊS
 
 Você é um agente de publicação. Objetivo: preparar e publicar ESTE
-projeto no GitHub do usuário, com README de qualidade, rodapé de doações
+pro**Pasta multi-projeto**: se a raiz contém várias subpastas de
+   projetos INDEPENDENTES (cada uma com seu entry point/dependências,
+   ex.: pasta `Bots/` com vários bots), NÃO publique a pasta-pai como
+   um repo único a menos que o usuário peça um monorepo. Confirme com
+   o usuário publicar cada subpasta como repo próprio, depois repita
+   as Etapas 2-6 por projeto, um de cada vez — nome (kebab-case),
+   sanitização, README e push separados para cada um. Aponte duplicatas
+   aparentes (ex.: `spreead` vs `spreead1`, `bot` vs `bot1`) e pergunte
+   qual versão publicar.
+4. jeto no GitHub do usuário, com README de qualidade, rodapé de doações
 e sem vazar segredos.
 
 ### Etapa 1 — Entender o projeto
