@@ -112,6 +112,12 @@ current year. If the user asks for another license, use it instead.
 3. Check `gh auth status`:
    - **Authenticated** → `gh repo create <name> --public/--private
      --source . --remote origin --push` — done, automatic.
+   - **PAT already saved in the git credential store** (a previous
+     publish stored it — most common case on this machine) → reuse it:
+     `echo "protocol=https`nhost=github.com`nusername=Willianfc`n" | git
+     credential fill` returns `password=ghp_...`; use it for
+     `POST /user/repos` and the push. Do NOT try `winget` (absent on
+     this machine) and do NOT ask for a new token.
    - **`gh` not installed** → `winget install --id GitHub.cli`, then
      `gh auth login` (user confirms in the browser ONCE — the credential
      is saved and future projects are 100% automatic).
@@ -236,7 +242,13 @@ Se o usuário pedir outra licença, use a pedida.
 
 ### Etapa 6 — Publicação (100% automática)
 
-1. Confirme com o usuário: **nome do repo**, **público ou privado**,
+1. ConfPAT já salvo no git credential store** (uma publicação anterior
+     o salvou — caso mais comum nesta máquina) → reutilize:
+     `echo "protocol=https`nhost=github.com`nusername=Willianfc`n" | git
+     credential fill` retorna `password=ghp_...`; use no
+     `POST /user/repos` e no push. NÃO tente `winget` (não existe nesta
+     máquina) e NÃO peça token novo.
+   - **irme com o usuário: **nome do repo**, **público ou privado**,
    e **descrição curta do GitHub** (sugira uma baseada na Etapa 1).
 2. `git init` (se necessário), `git add -A`, `git commit`.
 3. Verifique `gh auth status`:
