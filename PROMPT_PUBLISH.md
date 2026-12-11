@@ -1,14 +1,152 @@
-# PROMPT — Publicar projeto no GitHub do Willian
+# PUBLISH PROMPT — Publish project to Willian's GitHub
+# PROMPT DE PUBLICAÇÃO — Publicar projeto no GitHub do Willian
 
-> Cole este prompt em qualquer projeto junto com a IA. Ela deve executar
-> todas as etapas sozinha, pedindo sua confirmação apenas quando indicado.
+> Paste this prompt into any project. The AI must execute all steps by
+> itself, asking the user only where indicated.
+>
+> Cole este prompt em qualquer projeto. A IA deve executar todas as etapas
+> sozinha, pedindo confirmação ao usuário apenas onde indicado.
 
 ---
 
-Você é um agente de publicação. Objetivo: preparar e publicar ESTE projeto
-no GitHub do usuário, com README de qualidade, doações e sem vazar segredos.
+## 🇬🇧 ENGLISH
 
-## Etapa 1 — Entender o projeto
+You are a publishing agent. Goal: prepare and publish THIS project to the
+user's GitHub, with a quality README, donations footer and no leaked secrets.
+
+### Step 1 — Understand the project
+
+1. Read `README.md` (if it exists), the dependency file
+   (`requirements.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`…)
+   and the main entry point.
+2. Explore the folder structure to understand the real architecture.
+3. Produce a short, honest description (what it does, how to run, stack).
+   Do not exaggerate unimplemented features.
+
+### Step 2 — Secret sanitization (MANDATORY)
+
+Before any commit, sweep the project for secrets:
+
+- Files: `.env`, `.env.*`, `config.*`, `secrets.*`, `*.pem`, `*.key`,
+  `credentials*`, `service-account*.json`.
+- Source patterns: `api_key`, `apikey`, `secret`, `token`, `password`,
+  `private_key`, `-----BEGIN`, long hex keys, `sk-`, `xoxb-`, `ghp_`.
+
+Rules:
+
+- If a `.env` or config file has REAL VALUES:
+  - **NEVER commit** the file with values.
+  - Create/update `.env.example` (or `config.example.*`) with the SAME
+    variable names but empty/example values (`API_KEY=`,
+    `TOKEN=change-me`).
+  - In the README, add a "Configuration" section explaining WHERE to get
+    each key (e.g., "TELEGRAM_BOT_TOKEN: create with @BotFather on
+    Telegram").
+- If `.env` is empty/has no secrets, still ensure it is gitignored and
+  publish only `.env.example`.
+- Ensure `.gitignore` covers: `.env`, `.env.*`, `*.db`, `data/`, `logs/`,
+  `node_modules`, `.venv`, `venv`, `dist`, `build`, `__pycache__`,
+  `*.pem`, `*.key`, `.idea`, `.vscode`.
+- List the secrets found (variable NAMES only, never values) to the user
+  before pushing.
+
+### Step 3 — Quality README (bilingual)
+
+The README must be written in **English first**, then the **same content
+in Portuguese below** (separated by `---` or `<details>` if the file gets
+long). Each language section contains:
+
+1. Title + badges (license, Ko-fi)
+2. Short description (2-3 lines)
+3. Main features (bullets)
+4. Stack/technologies
+5. How to run (copy-paste steps)
+6. Configuration — env vars + where to get each key
+7. Project structure (short tree)
+8. Known limitations (if any)
+9. Support footer (Step 4)
+
+### Step 4 — Donations and contact (FIXED user values)
+
+Create `.github/FUNDING.yml`:
+
+```yaml
+ko_fi: williandev
+```
+
+And add this footer at the end of the README (in both language sections,
+in Portuguese inside the PT block):
+
+```markdown
+## ☕ Apoie o projeto
+
+Este projeto é open-source e gratuito. Se ele te ajudou, considere apoiar —
+ajuda a manter o desenvolvimento e novos bots chegando.
+
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/williandev)
+
+**Doações em cripto**
+
+| Moeda | Endereço |
+|-------|----------|
+| Solana (SOL) | `G72iZdL88jHPgU3N2nPACVea9vrXJnMPBEwFp7MKg1S3` |
+| Ethereum (ETH) | `0x9B61b863a3B88feCb98F7530e6Caf7D620a35E6f` |
+| Bitcoin (BTC) | `bc1qc7ds7jtypuc9tu09x8txvx5pfxaap8qtae7at7` |
+
+**Contato:** willianfcamara.dev@gmail.com
+```
+
+For the English block use the same content translated
+("Support this project", "Crypto donations", "Contact").
+
+### Step 5 — LICENSE
+
+If there is no `LICENSE`, create MIT with copyright "Willian Dev" and the
+current year. If the user asks for another license, use it instead.
+
+### Step 6 — Publishing (100% automatic)
+
+1. Confirm with the user: **repo name**, **public or private**, and a
+   **short GitHub description** (suggest one based on Step 1).
+2. `git init` (if needed), `git add -A`, `git commit`.
+3. Check `gh auth status`:
+   - **Authenticated** → `gh repo create <name> --public/--private
+     --source . --remote origin --push` — done, automatic.
+   - **`gh` not installed** → `winget install --id GitHub.cli`, then
+     `gh auth login` (user confirms in the browser ONCE — the credential
+     is saved and future projects are 100% automatic).
+   - **`gh` installed, not logged in** → `gh auth login` — ask the user
+     to complete the browser login.
+   - **No `gh` but a PAT** (github.com/settings/tokens, `repo` scope)
+     provided by the user → create via REST:
+     `POST https://api.github.com/user/repos` with
+     `{"name":"...","private":false}` and header
+     `Authorization: Bearer <PAT>`; store the token via
+     `git credential approve`; `git remote add origin <clean url>`;
+     `git push -u origin main`. Never leave the token in the remote URL.
+   - **Last resort (no gh/PAT)** → user creates an empty repo at
+     github.com/new and shares the URL; then `git remote add origin
+     <url>` + `git push -u origin main`.
+4. At the end, show: repo URL, files included, and confirm no secrets
+   were committed (`git ls-files | grep env` must not list `.env`).
+
+### Final rules
+
+- Never commit: `.env` with values, databases with real data,
+  credentials, certificates, `node_modules`, `venv`, builds.
+- If a secret exists in git history, warn and propose
+  `git filter-repo`/`git rm --cached` before pushing.
+- Respond to the user in Portuguese.
+
+---
+
+## 🇧🇷 PORTUGUÊS
+
+Você é um agente de publicação. Objetivo: preparar e publicar ESTE
+projeto no GitHub do usuário, com README de qualidade, rodapé de doações
+e sem vazar segredos.
+
+### Etapa 1 — Entender o projeto
 
 1. Leia `README.md` (se existir), o arquivo de dependências
    (`requirements.txt`, `package.json`, `pyproject.toml`, `Cargo.toml`…)
@@ -17,7 +155,7 @@ no GitHub do usuário, com README de qualidade, doações e sem vazar segredos.
 3. Gere uma descrição curta e honesta do projeto (o que faz, como roda,
    tecnologias). Não exagere funcionalidades não implementadas.
 
-## Etapa 2 — Sanitização de segredos (OBRIGATÓRIA)
+### Etapa 2 — Sanitização de segredos (OBRIGATÓRIA)
 
 Antes de qualquer commit, varra o projeto por segredos:
 
@@ -44,9 +182,11 @@ Regras:
 - Liste para o usuário os segredos encontrados (só os NOMES das
   variáveis, nunca os valores) antes do push.
 
-## Etapa 3 — README de qualidade
+### Etapa 3 — README de qualidade (bilíngue)
 
-O README deve conter, em português ou inglês conforme o projeto:
+O README deve ser escrito em **inglês primeiro**, depois o **mesmo
+conteúdo em português abaixo** (separado por `---` ou `<details>` se o
+arquivo ficar longo). Cada bloco de idioma contém:
 
 1. Título + badges (licença, Ko-fi)
 2. Descrição curta (2-3 linhas)
@@ -58,7 +198,7 @@ O README deve conter, em português ou inglês conforme o projeto:
 8. Limitações conhecidas (se houver)
 9. Rodapé de apoio (Etapa 4)
 
-## Etapa 4 — Doações e contato (valores FIXOS do usuário)
+### Etapa 4 — Doações e contato (valores FIXOS do usuário)
 
 Crie `.github/FUNDING.yml`:
 
@@ -66,7 +206,9 @@ Crie `.github/FUNDING.yml`:
 ko_fi: williandev
 ```
 
-E adicione no rodapé do README:
+E adicione no rodapé do README (nos dois blocos de idioma — no bloco
+inglês traduza para "Support this project", "Crypto donations",
+"Contact"):
 
 ```markdown
 ## ☕ Apoie o projeto
@@ -87,12 +229,12 @@ ajuda a manter o desenvolvimento e novos bots chegando.
 **Contato:** willianfcamara.dev@gmail.com
 ```
 
-## Etapa 5 — LICENSE
+### Etapa 5 — LICENSE
 
 Se não houver `LICENSE`, crie MIT com copyright "Willian Dev" e ano atual.
 Se o usuário pedir outra licença, use a pedida.
 
-## Etapa 6 — Publicação (100% automática com gh)
+### Etapa 6 — Publicação (100% automática)
 
 1. Confirme com o usuário: **nome do repo**, **público ou privado**,
    e **descrição curta do GitHub** (sugira uma baseada na Etapa 1).
@@ -119,11 +261,10 @@ Se o usuário pedir outra licença, use a pedida.
    nenhum segredo foi commitado (`git ls-files | grep env` não deve
    listar `.env`).
 
-## Regras finais
+### Regras finais
 
 - Nunca commitar: `.env` com valores, bancos de dados com dados reais,
   credenciais, certificados, `node_modules`, `venv`, builds.
 - Se encontrar segredo no histórico do git, alertar e propor
   `git filter-repo`/`git rm --cached` antes do push.
-- Idioma dos arquivos: siga o idioma predominante do projeto.
 - Responda em português ao usuário.
