@@ -110,6 +110,12 @@ current year. If the user asks for another license, use it instead.
    **DEFAULT IS PUBLIC** (user wants repos visible to everyone and the
    Sponsor button working; only go private if the user explicitly asks
    or the code itself IS the secret, e.g. proprietary strategy logic).
+   **Naming**: if the project has no clear name — or only an opaque
+   acronym (like `bot-bda`) — propose a descriptive kebab-case name
+   from what the project actually does
+   (e.g. `bot-bolsa-de-aposta`, `binance-futures-bot`,
+   `memecoin-intelligence-scanner`). Suggest the name to the user
+   instead of asking them to invent one.
    Secrets in `.env`/configs NEVER block a public repo because they are
    removed in Step 2 — but if any secret was found, re-verify
    `git ls-files` and the committed diff contain NO secrets before
@@ -257,6 +263,12 @@ Se o usuário pedir outra licença, use a pedida.
    **PADRÃO É PÚBLICO** (o usuário quer os repos visíveis para todos e o
    botão Sponsor ativo; só use privado se ele pedir explicitamente ou se
    o código em si for o segredo, ex.: lógica proprietária de estratégia).
+   **Nome**: se o projeto não tiver nome claro — ou só uma sigla opaca
+   (tipo `bot-bda`) — proponha um nome descritivo em kebab-case a partir
+   do que o projeto realmente faz
+   (ex.: `bot-bolsa-de-aposta`, `binance-futures-bot`,
+   `memecoin-intelligence-scanner`). Sugira o nome ao usuário em vez de
+   pedir que ele invente.
    Segredos em `.env`/configs NUNCA impedem repo público pois são
    removidos na Etapa 2 — mas se algum segredo foi encontrado, re-verifique
    `git ls-files` e o diff commitado SEM segredos antes do push público.
