@@ -106,8 +106,15 @@ current year. If the user asks for another license, use it instead.
 
 ### Step 6 — Publishing (100% automatic)
 
-1. Confirm with the user: **repo name**, **public or private**, and a
-   **short GitHub description** (suggest one based on Step 1).
+1. Confirm with the user: **repo name**, **public or private** —
+   **DEFAULT IS PUBLIC** (user wants repos visible to everyone and the
+   Sponsor button working; only go private if the user explicitly asks
+   or the code itself IS the secret, e.g. proprietary strategy logic).
+   Secrets in `.env`/configs NEVER block a public repo because they are
+   removed in Step 2 — but if any secret was found, re-verify
+   `git ls-files` and the committed diff contain NO secrets before
+   pushing public.
+   Also confirm a **short GitHub description** (suggest one from Step 1).
 2. `git init` (if needed), `git add -A`, `git commit`.
 3. Check `gh auth status`:
    - **Authenticated** → `gh repo create <name> --public/--private
@@ -142,6 +149,10 @@ current year. If the user asks for another license, use it instead.
   credentials, certificates, `node_modules`, `venv`, builds.
 - If a secret exists in git history, warn and propose
   `git filter-repo`/`git rm --cached` before pushing.
+- Commit identity: `git config user.name Willianfc` and
+  `git config user.email 180968821+Willianfc@users.noreply.github.com`
+  (never use willianfcamara.dev@gmail.com — it links commits to another
+  GitHub account).
 - Respond to the user in Portuguese.
 
 ---
@@ -242,18 +253,24 @@ Se o usuário pedir outra licença, use a pedida.
 
 ### Etapa 6 — Publicação (100% automática)
 
-1. ConfPAT já salvo no git credential store** (uma publicação anterior
+1. Confirme com o usuário: **nome do repo**, **público ou privado** —
+   **PADRÃO É PÚBLICO** (o usuário quer os repos visíveis para todos e o
+   botão Sponsor ativo; só use privado se ele pedir explicitamente ou se
+   o código em si for o segredo, ex.: lógica proprietária de estratégia).
+   Segredos em `.env`/configs NUNCA impedem repo público pois são
+   removidos na Etapa 2 — mas se algum segredo foi encontrado, re-verifique
+   `git ls-files` e o diff commitado SEM segredos antes do push público.
+   Confirme também a **descrição curta do GitHub** (sugira da Etapa 1).
+2. `git init` (se necessário), `git add -A`, `git commit`.
+3. Verifique `gh auth status`:
+   - **Autenticado** → `gh repo create <nome> --public/--private
+     --source . --remote origin --push` — é só isso, automático.
+   - **PAT já salvo no git credential store** (uma publicação anterior
      o salvou — caso mais comum nesta máquina) → reutilize:
      `echo "protocol=https`nhost=github.com`nusername=Willianfc`n" | git
      credential fill` retorna `password=ghp_...`; use no
      `POST /user/repos` e no push. NÃO tente `winget` (não existe nesta
      máquina) e NÃO peça token novo.
-   - **irme com o usuário: **nome do repo**, **público ou privado**,
-   e **descrição curta do GitHub** (sugira uma baseada na Etapa 1).
-2. `git init` (se necessário), `git add -A`, `git commit`.
-3. Verifique `gh auth status`:
-   - **Autenticado** → `gh repo create <nome> --public/--private
-     --source . --remote origin --push` — é só isso, automático.
    - **`gh` não instalado** → `winget install --id GitHub.cli`, depois
      `gh auth login` (usuário confirma no browser UMA vez — a credencial
      fica salva e os próximos projetos são 100% automáticos).
@@ -280,4 +297,8 @@ Se o usuário pedir outra licença, use a pedida.
   credenciais, certificados, `node_modules`, `venv`, builds.
 - Se encontrar segredo no histórico do git, alertar e propor
   `git filter-repo`/`git rm --cached` antes do push.
+- Identidade de commit: `git config user.name Willianfc` e
+  `git config user.email 180968821+Willianfc@users.noreply.github.com`
+  (nunca usar willianfcamara.dev@gmail.com — vincula commits a outra
+  conta do GitHub).
 - Responda em português ao usuário.
