@@ -228,14 +228,35 @@ async def monitor_cycle(helius: HeliusProvider) -> dict:
 
     for w in wallets:
         try:
-            txs = await helius.address_transactions(w.address, limit=20)
+            # Pagina até a última signature conhecida — wallets hiperativas
+            # podem passar de 20 txs entre polls; limit=20 perderia o meio.
+            state_key = f"wallet_last_sig_{w.id}"
+            last_known = await get_state(state_key)
+            batch: list[dict] = []
+            before = None
+            newest = None
+            for _ in range(5):  # teto 500 txs/ciclo/wallet
+                txs = await helius.address_transactions(
+                    w.address, before=before, limit=100
+                )
+                if not txs:
+                    break
+                if newest is None:
+                    newest = txs[0]["signature"]
+                new = [t for t in txs if t["signature"] != last_known]
+                batch.extend(new)
+                if len(new) < len(txs) or len(txs) < 100:
+                    break  # chegou em território conhecido ou fim do histórico
+                before = txs[-1]["signature"]
             async with SessionLocal() as session:
                 recorded = 0
-                for tx in reversed(txs):  # cronológico p/ posição FIFO
+                for tx in reversed(batch):  # cronológico p/ posição FIFO
                     recorded += await _record_wallet_tx(
                         session, w, tx, chain_id=w.chain_id
                     )
                 await session.commit()
+            if newest:
+                await set_state(state_key, newest)
             stats["wallets"] += 1
             stats["recorded"] += recorded
         except Exception as exc:
