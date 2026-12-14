@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import text
 
-from app.core.clock import utcnow
+from app.core.clock import ensure_utc, utcnow
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.logging import get_logger
@@ -142,9 +142,8 @@ async def vacuum_if_due() -> bool:
     now = utcnow()
     if last:
         try:
-            last_dt = datetime.fromisoformat(last)
-            if last_dt.tzinfo is not None:
-                last_dt = last_dt.replace(tzinfo=None)
+            # aware-aware: utcnow() tem tz; last gravado com isoformat() tb
+            last_dt = ensure_utc(datetime.fromisoformat(last))
             if now - last_dt < timedelta(hours=settings.vacuum_interval_hours):
                 return False
         except ValueError:

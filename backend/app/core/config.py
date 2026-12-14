@@ -53,7 +53,7 @@ class Settings(BaseSettings):
     dexscreener_base_url: str = "https://api.dexscreener.com"
     dexscreener_rpm: int = 280
     geckoterminal_base_url: str = "https://api.geckoterminal.com/api/v2"
-    geckoterminal_rpm: int = 28
+    geckoterminal_rpm: int = 24  # GT rejeita acima de ~28; margem evita 429
 
     # RPCs
     solana_rpc_url: str = "https://api.mainnet-beta.solana.com"
