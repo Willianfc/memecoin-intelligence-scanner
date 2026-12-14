@@ -17,6 +17,31 @@ from app.models.core import ApiUsage
 
 log = get_logger("providers")
 
+# Buffer de telemetria em memória — 1 commit por request gerava
+# contenda de escrita (database is locked) com dezenas de workers.
+# Um worker periódico faz flush de tudo em uma única transação.
+_usage_buffer: list[dict] = []
+_usage_lock = asyncio.Lock()
+_USAGE_FLUSH_AT = 500  # backpressure: se DB cair, não deixar buffer crescer
+
+
+async def flush_usage_buffer() -> int:
+    """Grava telemetria acumulada em um único commit. Retorna qtde gravada."""
+    async with _usage_lock:
+        if not _usage_buffer:
+            return 0
+        rows = _usage_buffer[:]
+        _usage_buffer.clear()
+    try:
+        async with SessionLocal() as session:
+            session.add_all(ApiUsage(**d) for d in rows)
+            await session.commit()
+        return len(rows)
+    except Exception as exc:
+        # telemetria é descartável — loga e segue, nunca quebra coleta
+        log.warning("api_usage_flush_failed", error=str(exc)[:200])
+        return 0
+
 
 class ProviderError(Exception):
     """Erro genérico de provedor externo."""
@@ -132,22 +157,21 @@ class BaseProvider:
         success: bool,
         error: str | None = None,
     ) -> None:
-        try:
-            async with SessionLocal() as session:
-                session.add(
-                    ApiUsage(
-                        provider=self.provider_name,
-                        endpoint=endpoint[:255],
-                        status_code=status_code,
-                        duration_ms=duration_ms,
-                        success=success,
-                        error=error[:255] if error else None,
-                        created_at=utcnow(),
-                    )
-                )
-                await session.commit()
-        except Exception:  # nunca quebrar coleta por falha de telemetria
-            log.warning("api_usage_record_failed", provider=self.provider_name)
+        """Enfileira telemetria no buffer; flush por worker ou backpressure."""
+        record = {
+            "provider": self.provider_name,
+            "endpoint": endpoint[:255],
+            "status_code": status_code,
+            "duration_ms": duration_ms,
+            "success": success,
+            "error": error[:255] if error else None,
+            "created_at": utcnow(),
+        }
+        async with _usage_lock:
+            _usage_buffer.append(record)
+            should_flush = len(_usage_buffer) >= _USAGE_FLUSH_AT
+        if should_flush:
+            await flush_usage_buffer()
 
     async def get(
         self,

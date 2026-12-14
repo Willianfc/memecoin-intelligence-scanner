@@ -8,6 +8,7 @@ from app.core.logging import get_logger
 from app.discovery.engine import TokenDiscoveryEngine
 from app.paper_trading.engine import manage_open_positions
 from app.security.engine import TokenSecurityEngine, run_security_cycle
+from app.providers.base import flush_usage_buffer
 from app.services.maintenance import run_maintenance
 from app.services.scoring_service import compute_scores_for_active_tokens
 from app.services.strategy_service import (
@@ -109,6 +110,11 @@ class WorkerRegistry:
                 update_token_smart_counts,
             ),
             _FuncWorker(
+                "api_usage_flush",
+                15,
+                flush_usage_buffer,
+            ),
+            _FuncWorker(
                 "maintenance",
                 settings.maintenance_interval_sec,
                 run_maintenance,
@@ -124,6 +130,7 @@ class WorkerRegistry:
     async def stop_all(self) -> None:
         for w in self.workers:
             await w.stop()
+        await flush_usage_buffer()  # não perder telemetria pendente
         await self.discovery_engine.dex.close()
         await self.discovery_engine.gt.close()
         await self.snapshot_collector.dex.close()
