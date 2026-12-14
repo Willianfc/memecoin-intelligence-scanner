@@ -200,7 +200,11 @@ async def _record_wallet_tx(
             ).scalar()
             if exists:
                 continue
-        price = await _latest_price_usd(session, token.id, ts)
+        # Token descoberto depois do trade → sem preço histórico possível;
+        # poupa 1 SELECT por op (sync = milhares de tokens novas)
+        price = None
+        if token.first_seen_at and token.first_seen_at <= ts:
+            price = await _latest_price_usd(session, token.id, ts)
         amount_usd = (
             price * op["amount_token"]
             if price is not None and op["amount_token"] else None
