@@ -37,7 +37,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
     # Chains
-    enabled_chains: str = "solana,base"
+    enabled_chains: str = "solana,base,bsc,eth,avax,arbitrum,polygon_pos"
 
     # Frequências de coleta (segundos)
     discovery_interval_sec: int = 15
@@ -91,6 +91,13 @@ class Settings(BaseSettings):
     # Retenção
     snapshot_retention_days: int = 30
     trade_retention_days: int = 14
+
+    # Manutenção / poda — só ficam dados de tokens que passam no filtro
+    rejected_retention_hours: int = 24
+    api_usage_retention_days: int = 3
+    system_logs_retention_days: int = 7
+    maintenance_interval_sec: int = 3600
+    vacuum_interval_hours: int = 24
 
     @field_validator("admin_token")
     @classmethod

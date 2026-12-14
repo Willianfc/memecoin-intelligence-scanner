@@ -8,6 +8,7 @@ from app.core.logging import get_logger
 from app.discovery.engine import TokenDiscoveryEngine
 from app.paper_trading.engine import manage_open_positions
 from app.security.engine import TokenSecurityEngine, run_security_cycle
+from app.services.maintenance import run_maintenance
 from app.services.scoring_service import compute_scores_for_active_tokens
 from app.services.strategy_service import (
     execute_pending_signals, run_strategy_cycle,
@@ -104,6 +105,11 @@ class WorkerRegistry:
                 "smart_money_counts",
                 300,
                 update_token_smart_counts,
+            ),
+            _FuncWorker(
+                "maintenance",
+                settings.maintenance_interval_sec,
+                run_maintenance,
             ),
         ]
 
