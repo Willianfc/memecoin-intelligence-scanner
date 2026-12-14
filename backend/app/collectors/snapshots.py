@@ -242,9 +242,16 @@ class TradeCollector:
                 continue
 
             async with SessionLocal() as session:
+                seen_tx: set[str] = set()
                 for t in trades:
                     if not t.get("block_timestamp"):
                         continue
+                    # dedup intra-batch: autoflush=False torna o SELECT
+                    # cego a inserts pendentes — GT pode repetir tx_hash
+                    tx_hash = t["tx_hash"]
+                    if tx_hash in seen_tx:
+                        continue
+                    seen_tx.add(tx_hash)
                     # dedup por (pair_id, tx_hash, log_index=0)
                     exists = (
                         await session.execute(
