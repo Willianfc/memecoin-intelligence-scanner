@@ -9,6 +9,7 @@ em SOL/wSOL/stable; transferências simples ficam marcadas como
 transfer_in/out e não entram no PnL.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any
@@ -286,7 +287,7 @@ async def sync_wallet_history(
             return {"error": "wallet não encontrada"}
         addr, chain_id = wallet.address, wallet.chain_id
 
-    while stats["pages"] < 50:  # teto de segurança por chamada
+    while stats["pages"] < 300:  # teto: ~30k txs por chamada
         txs = await helius.address_transactions(addr, before=before, limit=100)
         if not txs:
             break
@@ -307,6 +308,7 @@ async def sync_wallet_history(
         if len(txs) < 100 or stats["done"]:
             stats["done"] = True
             break
+        await asyncio.sleep(0.2)  # pacing ~5 req/s — longe do teto free
     if stats["done"]:
         await set_state(key, "")
     log.info("wallet_sync", wallet_id=wallet_id, **stats)
