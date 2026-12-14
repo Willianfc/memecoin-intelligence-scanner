@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     enabled_chains: str = "solana,base,bsc,eth,avax,arbitrum,polygon_pos"
 
     # Frequências de coleta (segundos)
-    discovery_interval_sec: int = 15
+    discovery_interval_sec: int = 45  # 7 chains ≈ 8 GT calls/ciclo; 45s fica < 28 rpm
     snapshot_interval_sec: int = 30
     liquidity_interval_sec: int = 60
     score_interval_sec: int = 60
