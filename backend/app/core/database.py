@@ -106,6 +106,7 @@ def _migrate(conn) -> None:
     add("wallet_transactions", "tx_type", "tx_type VARCHAR(32) DEFAULT 'swap'")
     add("wallet_transactions", "amount_token", "amount_token FLOAT")
     add("wallet_transactions", "tx_signature", "tx_signature VARCHAR(128)")
+    add("wallet_transactions", "amount_sol", "amount_sol FLOAT")
     add(
         "wallet_transactions",
         "source",

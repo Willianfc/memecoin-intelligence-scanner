@@ -211,6 +211,7 @@ async def _record_wallet_tx(
                 side=op["side"],
                 tx_type=op["tx_type"],
                 amount_token=op["amount_token"],
+                amount_sol=op["sol_leg"],
                 amount_usd=amount_usd,
                 price_usd=price,
                 tx_signature=sig,

@@ -62,6 +62,9 @@ class WalletTransaction(Base):
         String(32), default="swap"
     )  # swap|transfer_in|transfer_out|airdrop|unknown
     amount_token: Mapped[float | None] = mapped_column(Float, nullable=True)
+    amount_sol: Mapped[float | None] = mapped_column(
+        Float, nullable=True
+    )  # perna SOL do swap — PnL em SOL sem depender de preço USD
     amount_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     price_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     tx_signature: Mapped[str | None] = mapped_column(
