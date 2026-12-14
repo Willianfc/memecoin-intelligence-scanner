@@ -26,8 +26,10 @@ log = get_logger("workers.runner")
 class _FuncWorker(PeriodicWorker):
     """Adapta função async para PeriodicWorker."""
 
-    def __init__(self, name: str, interval_sec: int, fn) -> None:
-        super().__init__(interval_sec)
+    def __init__(
+        self, name: str, interval_sec: int, fn, initial_delay_sec: int = 0
+    ) -> None:
+        super().__init__(interval_sec, initial_delay_sec)
         self.name = name
         self._fn = fn
 
@@ -110,6 +112,7 @@ class WorkerRegistry:
                 "maintenance",
                 settings.maintenance_interval_sec,
                 run_maintenance,
+                initial_delay_sec=600,  # poda pesada não compete no boot
             ),
         ]
 

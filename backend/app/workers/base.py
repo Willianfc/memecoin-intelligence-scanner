@@ -17,8 +17,9 @@ class PeriodicWorker:
 
     name: str = "worker"
 
-    def __init__(self, interval_sec: int) -> None:
+    def __init__(self, interval_sec: int, initial_delay_sec: int = 0) -> None:
         self.interval_sec = interval_sec
+        self.initial_delay_sec = initial_delay_sec
         self._task: asyncio.Task | None = None
         self._stop = asyncio.Event()
         self.last_run_at = None
@@ -31,6 +32,14 @@ class PeriodicWorker:
 
     async def _loop(self) -> None:
         log.info("worker_started", worker=self.name, interval=self.interval_sec)
+        if self.initial_delay_sec > 0:
+            # Espera inicial — evita contenda de lock no burst de startup
+            try:
+                await asyncio.wait_for(
+                    self._stop.wait(), timeout=self.initial_delay_sec
+                )
+            except asyncio.TimeoutError:
+                pass
         while not self._stop.is_set():
             try:
                 await self.run_once()
