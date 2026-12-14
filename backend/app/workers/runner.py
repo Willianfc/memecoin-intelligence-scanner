@@ -9,6 +9,8 @@ from app.discovery.engine import TokenDiscoveryEngine
 from app.paper_trading.engine import manage_open_positions
 from app.security.engine import TokenSecurityEngine, run_security_cycle
 from app.providers.base import flush_usage_buffer
+from app.providers.helius import HeliusProvider
+from app.wallet_intel.service import monitor_cycle
 from app.services.maintenance import run_maintenance
 from app.services.scoring_service import compute_scores_for_active_tokens
 from app.services.strategy_service import (
@@ -46,6 +48,7 @@ class WorkerRegistry:
         self.snapshot_collector = SnapshotCollector()
         self.trade_collector = TradeCollector()
         self.candle_collector = CandleCollector()
+        self.helius = HeliusProvider()
         self.security_engine = TokenSecurityEngine()
 
         self.workers: list[PeriodicWorker] = [
@@ -115,6 +118,11 @@ class WorkerRegistry:
                 flush_usage_buffer,
             ),
             _FuncWorker(
+                "wallet_monitor",
+                settings.wallet_monitor_interval_sec,
+                lambda: monitor_cycle(self.helius),
+            ),
+            _FuncWorker(
                 "maintenance",
                 settings.maintenance_interval_sec,
                 run_maintenance,
@@ -131,6 +139,7 @@ class WorkerRegistry:
         for w in self.workers:
             await w.stop()
         await flush_usage_buffer()  # não perder telemetria pendente
+        await self.helius.close()
         await self.discovery_engine.dex.close()
         await self.discovery_engine.gt.close()
         await self.snapshot_collector.dex.close()

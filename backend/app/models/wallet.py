@@ -21,6 +21,14 @@ class Wallet(Base):
     address: Mapped[str] = mapped_column(String(128), index=True)
     label: Mapped[str | None] = mapped_column(String(128), nullable=True)
 
+    # Monitoramento dedicado (mod wallet_intel) — carteira-alvo cadastrada
+    is_monitored: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    source: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    identity_confidence: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )  # confirmed|unverified|rumor
+    notes: Mapped[str | None] = mapped_column(String(512), nullable=True)
+
     # Classificação — só após amostras suficientes
     is_smart_money: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
     smart_score: Mapped[float | None] = mapped_column(Float, nullable=True)
@@ -49,9 +57,19 @@ class WalletTransaction(Base):
     transaction_id: Mapped[int | None] = mapped_column(
         ForeignKey("transactions.id"), nullable=True
     )
-    side: Mapped[str] = mapped_column(String(8))  # buy|sell
+    side: Mapped[str] = mapped_column(String(8))  # buy|sell|none
+    tx_type: Mapped[str] = mapped_column(
+        String(32), default="swap"
+    )  # swap|transfer_in|transfer_out|airdrop|unknown
+    amount_token: Mapped[float | None] = mapped_column(Float, nullable=True)
     amount_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     price_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+    tx_signature: Mapped[str | None] = mapped_column(
+        String(128), nullable=True, index=True
+    )
+    source: Mapped[str] = mapped_column(
+        String(32), default="pool_trades"
+    )  # pool_trades|helius|bitquery
     block_timestamp: Mapped[datetime] = mapped_column(UTCDateTime())
 
 

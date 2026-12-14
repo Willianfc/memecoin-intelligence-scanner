@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     strategy_interval_sec: int = 60
     paper_interval_sec: int = 15
     security_interval_sec: int = 600
+    wallet_monitor_interval_sec: int = 20  # polling Helius p/ wallets monitoradas
 
     # Provedores
     dexscreener_base_url: str = "https://api.dexscreener.com"

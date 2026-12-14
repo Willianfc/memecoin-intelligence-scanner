@@ -87,6 +87,38 @@ async def get_session() -> AsyncSession:
         yield session
 
 
+def _migrate(conn) -> None:
+    """ALTER TABLE idempotente — create_all não evolui tabelas existentes."""
+    from sqlalchemy import text
+
+    def columns(table: str) -> set[str]:
+        return {r[1] for r in conn.execute(text(f"PRAGMA table_info({table})"))}
+
+    def add(table: str, col: str, ddl: str) -> None:
+        if col not in columns(table):
+            conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {ddl}"))
+
+    # wallet_intel — monitoramento dedicado de carteiras
+    add("wallets", "is_monitored", "is_monitored BOOLEAN DEFAULT 0")
+    add("wallets", "source", "source VARCHAR(64)")
+    add("wallets", "identity_confidence", "identity_confidence VARCHAR(32)")
+    add("wallets", "notes", "notes VARCHAR(512)")
+    add("wallet_transactions", "tx_type", "tx_type VARCHAR(32) DEFAULT 'swap'")
+    add("wallet_transactions", "amount_token", "amount_token FLOAT")
+    add("wallet_transactions", "tx_signature", "tx_signature VARCHAR(128)")
+    add(
+        "wallet_transactions",
+        "source",
+        "source VARCHAR(32) DEFAULT 'pool_trades'",
+    )
+    conn.execute(
+        text(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_wtx_sig "
+            "ON wallet_transactions (wallet_id, tx_signature, token_id)"
+        )
+    )
+
+
 async def init_db() -> None:
     """Cria tabelas se não existirem (MVP sem Alembic para SQLite)."""
     # Importa models para registrar metadados
@@ -94,3 +126,4 @@ async def init_db() -> None:
 
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        await conn.run_sync(_migrate)

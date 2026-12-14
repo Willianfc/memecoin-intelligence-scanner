@@ -181,11 +181,50 @@ class WalletOut(BaseModel):
     is_smart_money: bool
     smart_score: float | None = None
     sample_size: int
+    is_monitored: bool = False
+    source: str | None = None
+    identity_confidence: str | None = None
+    last_activity_at: datetime | None = None
     closed_trades: int | None = None
     realized_pnl_usd: float | None = None
     win_rate: float | None = None
     profit_factor: float | None = None
     roi_pct: float | None = None
+
+
+class WalletCreate(BaseModel):
+    """Cadastro manual de wallet-alvo para monitoramento."""
+
+    chain_id: str
+    address: str
+    label: str | None = None
+    source: str | None = None
+    identity_confidence: str = "unverified"  # confirmed|unverified|rumor
+    notes: str | None = None
+    is_monitored: bool = True
+
+
+class WalletPatch(BaseModel):
+    label: str | None = None
+    is_monitored: bool | None = None
+    identity_confidence: str | None = None
+    notes: str | None = None
+
+
+class WalletTxOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    wallet_id: int
+    token_id: int
+    side: str
+    tx_type: str
+    amount_token: float | None = None
+    amount_usd: float | None = None
+    price_usd: float | None = None
+    tx_signature: str | None = None
+    source: str
+    block_timestamp: datetime
 
 
 class OverviewStats(BaseModel):

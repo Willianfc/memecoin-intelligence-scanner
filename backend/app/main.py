@@ -16,7 +16,7 @@ from app.api.ws import connect, connection_count, disconnect
 from app.core.config import settings
 from app.core.database import init_db
 from app.core.logging import get_logger, setup_logging
-from app.services.seed import seed_chains
+from app.services.seed import seed_chains, seed_monitored_wallets
 from app.services.strategy_service import seed_strategies
 
 setup_logging()
@@ -29,6 +29,7 @@ async def lifespan(app: FastAPI):
     log.info("mis_starting", version=__version__, env=settings.env)
     await init_db()
     await seed_chains()
+    await seed_monitored_wallets()
     created = await seed_strategies()
     if created:
         log.info("strategies_seeded", created=created)
