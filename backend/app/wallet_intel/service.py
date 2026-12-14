@@ -15,6 +15,7 @@ from types import SimpleNamespace
 from typing import Any
 
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 
 from app.core.clock import utcnow
 from app.core.database import SessionLocal
@@ -204,31 +205,37 @@ async def _record_wallet_tx(
             price * op["amount_token"]
             if price is not None and op["amount_token"] else None
         )
-        session.add(
-            WalletTransaction(
-                wallet_id=wallet.id,
-                token_id=token.id,
-                side=op["side"],
-                tx_type=op["tx_type"],
-                amount_token=op["amount_token"],
-                amount_sol=op["sol_leg"],
-                amount_usd=amount_usd,
-                price_usd=price,
-                tx_signature=sig,
-                source="helius",
-                block_timestamp=ts,
-            )
-        )
-        # Posição FIFO — _update_position espera campos de Transaction;
-        # SimpleNamespace adapta sem duplicar a lógica
-        if op["side"] in ("buy", "sell"):
-            pseudo = SimpleNamespace(
-                token_id=token.id,
-                side=op["side"],
-                amount_usd=amount_usd,
-                block_timestamp=ts,
-            )
-            await _update_position(session, wallet.id, pseudo)
+        try:
+            # SAVEPOINT: race monitor↔sync na uq_wtx_sig vira skip,
+            # não mata a página inteira nem a task
+            async with session.begin_nested():
+                session.add(
+                    WalletTransaction(
+                        wallet_id=wallet.id,
+                        token_id=token.id,
+                        side=op["side"],
+                        tx_type=op["tx_type"],
+                        amount_token=op["amount_token"],
+                        amount_sol=op["sol_leg"],
+                        amount_usd=amount_usd,
+                        price_usd=price,
+                        tx_signature=sig,
+                        source="helius",
+                        block_timestamp=ts,
+                    )
+                )
+                # Posição FIFO — _update_position espera campos de
+                # Transaction; SimpleNamespace adapta sem duplicar
+                if op["side"] in ("buy", "sell"):
+                    pseudo = SimpleNamespace(
+                        token_id=token.id,
+                        side=op["side"],
+                        amount_usd=amount_usd,
+                        block_timestamp=ts,
+                    )
+                    await _update_position(session, wallet.id, pseudo)
+        except IntegrityError:
+            continue  # monitor real-time já gravou essa op
         wallet.last_activity_at = ts
         recorded += 1
     return recorded
@@ -340,7 +347,17 @@ async def sync_wallet_history(
                     session, w, tx, chain_id=chain_id,
                     token_cache=token_cache, seen=seen,
                 )
-            await session.commit()
+            try:
+                await session.commit()
+            except Exception as exc:
+                # checkpoint NÃO avança — página retomável no próximo run
+                await session.rollback()
+                log.warning(
+                    "wallet_sync_page_failed",
+                    wallet_id=wallet_id,
+                    error=str(exc)[:200],
+                )
+                break
         before = txs[-1]["signature"]
         await set_state(key, before)
         if len(txs) < 100 or stats["done"]:
