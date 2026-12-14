@@ -156,9 +156,19 @@ async def _latest_price_usd(session, token_id: int, ts: datetime) -> float | Non
 
 
 async def _record_wallet_tx(
-    session, wallet: Wallet, tx: dict[str, Any], chain_id: str = "solana"
+    session,
+    wallet: Wallet,
+    tx: dict[str, Any],
+    chain_id: str = "solana",
+    token_cache: dict[str, Token] | None = None,
+    seen: set[tuple[str, int]] | None = None,
 ) -> int:
-    """Grava ops classificadas com dedup por (wallet, signature, token)."""
+    """Grava ops classificadas com dedup por (wallet, signature, token).
+
+    `seen` = conjunto (signature, token_id) já existente — evita 1 SELECT
+    por op quando o caller fez batch lookup. `token_cache` evita SELECT
+    de token por mint repetido dentro de uma página.
+    """
     sig = tx["signature"]
     ts = _ts(tx)
     ops = _classify_helius_tx(tx, wallet.address)
@@ -166,18 +176,29 @@ async def _record_wallet_tx(
         return 0
     recorded = 0
     for op in ops:
-        token = await _upsert_token(session, chain_id, op["token_mint"])
-        exists = (
-            await session.execute(
-                select(func.count(WalletTransaction.id)).where(
-                    WalletTransaction.wallet_id == wallet.id,
-                    WalletTransaction.tx_signature == sig,
-                    WalletTransaction.token_id == token.id,
+        mint = op["token_mint"]
+        if token_cache is not None and mint in token_cache:
+            token = token_cache[mint]
+        else:
+            token = await _upsert_token(session, chain_id, mint)
+            if token_cache is not None:
+                token_cache[mint] = token
+        if seen is not None:
+            if (sig, token.id) in seen:
+                continue
+            seen.add((sig, token.id))
+        else:
+            exists = (
+                await session.execute(
+                    select(func.count(WalletTransaction.id)).where(
+                        WalletTransaction.wallet_id == wallet.id,
+                        WalletTransaction.tx_signature == sig,
+                        WalletTransaction.token_id == token.id,
+                    )
                 )
-            )
-        ).scalar()
-        if exists:
-            continue
+            ).scalar()
+            if exists:
+                continue
         price = await _latest_price_usd(session, token.id, ts)
         amount_usd = (
             price * op["amount_token"]
@@ -295,12 +316,28 @@ async def sync_wallet_history(
         stats["found"] += len(txs)
         async with SessionLocal() as session:
             w = await session.get(Wallet, wallet_id)
+            # Dedup em lote: 1 SELECT por página em vez de ~100
+            sigs = [t["signature"] for t in txs]
+            existing = (
+                await session.execute(
+                    select(
+                        WalletTransaction.tx_signature,
+                        WalletTransaction.token_id,
+                    ).where(
+                        WalletTransaction.wallet_id == wallet_id,
+                        WalletTransaction.tx_signature.in_(sigs),
+                    )
+                )
+            ).all()
+            seen = {(s, tid) for s, tid in existing}
+            token_cache: dict[str, Token] = {}
             for tx in reversed(txs):
                 if _ts(tx) < cutoff:
                     stats["done"] = True
                     break
                 stats["recorded"] += await _record_wallet_tx(
-                    session, w, tx, chain_id=chain_id
+                    session, w, tx, chain_id=chain_id,
+                    token_cache=token_cache, seen=seen,
                 )
             await session.commit()
         before = txs[-1]["signature"]
