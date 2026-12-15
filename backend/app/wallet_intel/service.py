@@ -20,6 +20,7 @@ from sqlalchemy.exc import IntegrityError
 from app.core.clock import utcnow
 from app.core.database import SessionLocal
 from app.core.logging import get_logger
+from app.models.core import CollectorState
 from app.models.token import Token
 from app.models.wallet import Wallet, WalletTransaction
 from app.providers.helius import HeliusProvider
@@ -312,6 +313,7 @@ async def sync_wallet_history(
     cutoff = utcnow() - timedelta(days=days)
     key = f"wallet_sync_{wallet_id}"
     before = await get_state(key)
+    await set_state(f"wallet_sync_days_{wallet_id}", str(days))
     stats = {"found": 0, "recorded": 0, "pages": 0, "done": False}
 
     async with SessionLocal() as session:
@@ -370,5 +372,36 @@ async def sync_wallet_history(
         await asyncio.sleep(0.2)  # pacing ~5 req/s — longe do teto free
     if stats["done"]:
         await set_state(key, "")
+        await set_state(f"wallet_sync_days_{wallet_id}", "")
     log.info("wallet_sync", wallet_id=wallet_id, **stats)
     return stats
+
+
+async def resume_pending_syncs(helius: HeliusProvider) -> dict:
+    """Retoma syncs históricos interrompidos (restart/erro), SEQUENCIAL.
+
+    Escaneia collector_state por checkpoints `wallet_sync_<id>` não vazios
+    e continua cada um de onde parou — 1 wallet por vez pra não saturar
+    o rate limit do Helius (rodar 2 em paralelo dobrava os 429s).
+    """
+    if not helius.enabled:
+        return {"skipped": "HELIUS_API_KEY não configurada"}
+    async with SessionLocal() as session:
+        rows = (
+            await session.execute(
+                select(CollectorState).where(
+                    CollectorState.key.like("wallet_sync_%"),
+                    ~CollectorState.key.like("wallet_sync_days_%"),
+                    CollectorState.value != "",
+                )
+            )
+        ).scalars().all()
+    resumed = {}
+    for row in rows:
+        wallet_id = int(row.key.split("_")[-1])
+        days = int(await get_state(f"wallet_sync_days_{wallet_id}") or 90)
+        log.info("wallet_sync_resume", wallet_id=wallet_id, days=days)
+        resumed[wallet_id] = await sync_wallet_history(
+            helius, wallet_id, days=days
+        )
+    return resumed

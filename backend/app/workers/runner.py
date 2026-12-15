@@ -10,7 +10,10 @@ from app.paper_trading.engine import manage_open_positions
 from app.security.engine import TokenSecurityEngine, run_security_cycle
 from app.providers.base import flush_usage_buffer
 from app.providers.helius import HeliusProvider
-from app.wallet_intel.service import monitor_cycle
+from app.wallet_intel.service import (
+    monitor_cycle,
+    resume_pending_syncs,
+)
 from app.services.maintenance import run_maintenance
 from app.services.scoring_service import compute_scores_for_active_tokens
 from app.services.strategy_service import (
@@ -121,6 +124,11 @@ class WorkerRegistry:
                 "wallet_monitor",
                 settings.wallet_monitor_interval_sec,
                 lambda: monitor_cycle(self.helius),
+            ),
+            _FuncWorker(
+                "wallet_sync_resume",
+                300,
+                lambda: resume_pending_syncs(self.helius),
             ),
             _FuncWorker(
                 "maintenance",
